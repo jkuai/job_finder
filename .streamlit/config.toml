@@ -1,0 +1,23 @@
+[browser]
+gatherUsageStats = false
+
+# Palette: Pearl Beige #f4e8c1, Ash Grey #a0c1b9, Pacific Blue #70a0af, Vintage Lavender #706993, Midnight Violet #331e38
+[theme]
+base = "light"
+primaryColor = "#706993"              # Vintage Lavender: buttons, sliders, selected tabs (white text on it: 5.1:1)
+backgroundColor = "#ffffff"           # white (Midnight Violet text: 16:1)
+secondaryBackgroundColor = "#eef4f2"  # light Ash Grey tint: inputs, expanders
+textColor = "#331e38"                 # Midnight Violet
+linkColor = "#331e38"
+borderColor = "#70a0af"               # Pacific Blue
+dataframeBorderColor = "#a0c1b9"
+dataframeHeaderBackgroundColor = "#a0c1b9"
+blueColor = "#70a0af"
+violetColor = "#706993"
+baseRadius = "0.6rem"
+
+[theme.sidebar]
+backgroundColor = "#70a0af"           # Pacific Blue (Midnight Violet text: 5.3:1)
+secondaryBackgroundColor = "#ffffff"
+textColor = "#331e38"
+borderColor = "#706993"

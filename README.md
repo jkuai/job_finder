@@ -1,0 +1,155 @@
+# Job finder
+
+A local app that collects job postings, hides the ones that don't fit you, scores the rest 0-100 against
+your resume, and tracks what you've applied to. It works for any field (software, marketing, finance,
+design, sales, …), any job type (internship/co-op, new grad, full-time, part-time, contract) and any
+mix of countries, cities and work styles.
+
+Several people can use the same install: each person creates a **profile** by uploading their resume.
+Profiles have their own settings, scores and application tracker. Postings are downloaded once and shared.
+
+## Quick start
+
+```bash
+cd internship-finder
+.venv/bin/python -m finder ui         # opens http://localhost:8501
+```
+
+1. Choose **➕ New profile** in the sidebar, enter a name and upload a resume (PDF, Word or text).
+2. The app pre-fills the profile from the resume: skills, likely fields, degree and graduation year,
+   internship vs. full-time, and city. Check and adjust it on the **My profile** tab, then **Save**.
+3. Click **🔄 Refresh postings**. The first time takes 1-3 minutes.
+
+Setup on a new computer (needs Python 3.11+, e.g. `brew install python@3.12`):
+
+```bash
+/opt/homebrew/bin/python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env                  # then fill in any keys you have
+```
+
+The first run downloads a small local model (~90 MB) used for resume matching. After that, everything
+runs on the computer except downloading postings and the optional Claude summaries.
+
+**Privacy:** resumes and profiles are stored in `data/profiles/<name>/` on this computer. There's no login,
+so anyone who can open the app on this computer can see every profile. For a friend, the simplest option is
+to give them their own copy of the folder.
+
+## What you can set per profile
+
+| Setting | Options |
+|---|---|
+| Job types | Internship / co-op, New grad / entry level, Full-time, Part-time, Contract / temporary |
+| Term | For internships: a specific term (e.g. Summer 2027) or any |
+| Seniority | Hide or include Senior / Lead / Manager / Director titles |
+| Fields | Any of 13 fields with a weight each: Software, AI/ML & data, UX/UI & product design, Graphic/brand/creative, Marketing & communications, Sales & partnerships, Product management, Finance & accounting, Quant & trading, Business/strategy/operations, People/HR/recruiting, Hardware & electrical, IT & cybersecurity |
+| Education | Highest degree and graduation year (hides graduate-only roles, "must graduate by 2026" roles, …) |
+| Skills | Detected from the resume; add or remove any, including custom ones |
+| Location | Countries you can work in, preferred cities (ranked higher), keep or hide postings with no location |
+| Work style | Any mix of Onsite, Hybrid, Remote (Remote-only hides postings that aren't clearly remote) |
+| Fine-tuning | Background words that boost a posting, title words to hide, Claude summaries on/off |
+| ⭐ Dream companies | Companies whose postings are always shown, even outside your location, field, term, work style or degree settings (+10 score). Optionally every job type they post. |
+
+### Dream companies
+
+On **My profile → ⭐ Dream companies**, list the companies you most want. Their postings:
+- skip your location, field, term, work style and degree filters (the miss is shown as a note on the posting),
+- get a ⭐ badge, +10 on their score, and a sidebar filter "Only dream companies",
+- stay limited to your job types unless you tick "Also show their roles of other job types and seniority".
+
+Matching is by company name across every source ("Meta" matches "Meta Platforms", not "Metabase").
+When you save, the app looks for each company's public Greenhouse, Lever or Ashby board and checks it on every refresh.
+If it can't find one (e.g. Shopify, Canva), paste the careers-page link under Job board, or rely on the other sources.
+
+To add a field, job type, country or skill for everyone, edit **`catalog.yaml`**. Each entry is a few
+title patterns. For example, a "Healthcare" field would be a block with patterns like `nurs`, `clinical`, `health`.
+
+## Where postings come from
+
+| Source | Covers | Used when |
+|---|---|---|
+| SimplifyJobs internship list (GitHub) | ~18,000 tech internships, US and Canada | a profile wants internships |
+| SimplifyJobs new-grad list (GitHub) | ~18,000 tech new-grad roles | a profile wants new-grad or full-time |
+| Canadian Tech Internships list (GitHub) | Canadian tech internships | a profile wants internships in Canada |
+| Company boards (Greenhouse / Lever / Ashby) | **every department** at the ~95 companies in `companies.yaml` | always |
+| Adzuna job search API | **every field**, 10 countries; searches built from each profile's fields, job types and countries | when `.env` has an Adzuna key |
+| You | LinkedIn, Indeed, Handshake, school job boards | "Add a posting" tab |
+
+**For non-tech fields (marketing, finance, HR, …), set up Adzuna.** The GitHub lists only cover tech roles,
+so without Adzuna, marketing results come only from the company boards. In testing, a marketing student
+looking for Summer 2027 internships in Canada got 4 matches without Adzuna. The same resume searching for
+full-time roles in Canada and the US got 762. Adding companies that hire in your field to `companies.yaml`
+also helps. Look for `job-boards.greenhouse.io/<slug>`, `jobs.lever.co/<slug>` or `jobs.ashbyhq.com/<slug>`
+in their careers page links.
+
+LinkedIn, Indeed, Glassdoor and Handshake aren't searched automatically, because their terms don't allow it.
+
+### API keys (all optional)
+
+- **Adzuna:** sign up free at <https://developer.adzuna.com/signup>, then put `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` in `.env`.
+- **Claude "why this fits" summaries:** for each profile's top 30 matches, Claude explains the fit, the gaps,
+  and what to put first on the application. Sign in once with `ant auth login` (install with
+  `brew install anthropics/tap/ant`; it opens a browser to sign in to a Claude Console account, no key needed),
+  or put an API key from the Console in `.env` as `ANTHROPIC_API_KEY`. API use is billed to that Console account,
+  about 1-3 cents per posting, and only new or changed postings are re-checked. Only the resume with name,
+  email, phone and links removed, plus the posting, is sent.
+
+## How scoring works
+
+The number on each posting combines how well it fits you with how worth applying to it is right now.
+
+| Part | Points | What it measures |
+|---|---|---|
+| Resume similarity | 35 | Local embeddings of resume bullets vs. the posting |
+| Skill overlap | 15 | How many of the profile's skills the posting mentions |
+| Field match | 10 | The profile's weight for the posting's field; +2 for roles spanning two of your fields |
+| Recency | 15 | Full marks if posted in the last 3 days, then halves every 30 days (30 days old ≈ 9, 60 ≈ 4, 90 ≈ 2) |
+| Location | 10 | Preferred city 10, remote 8, elsewhere in your countries 6, not stated 3, outside your settings (dream companies) 0 |
+| Eligibility | 10 | −3 if the term isn't stated, −6 if it misses one of your settings (dream companies, postings you added), 0 if the deadline has passed |
+| Extras | 5 | Your background words (+3), structured early-career program (+2) |
+| Dream company | +10 | One of your ⭐ dream companies |
+| Your feedback | ±10 | Postings like ones you mark **Interested/Applied** go up; like **Not a fit** go down |
+
+Each posting's **Details** shows its breakdown, and cards posted in the last week get a 🆕.
+To make freshness count more or less, change `RECENCY_HALF_LIFE` (days) in `finder/scoring/score.py`,
+then run `.venv/bin/python -m finder run --no-fetch`. Scores also update by themselves on each refresh, as postings age.
+
+Every hidden posting stores its reason (wrong job type, senior role, field, term, degree, location, work style).
+To see why something was hidden:
+`sqlite3 data/jobs.db "select j.title, m.filter_reason from matches m join jobs j on j.id=m.job_id where m.profile_id='<id>' and j.company like '%Name%'"`
+
+## Command line
+
+```bash
+.venv/bin/python -m finder run                       # refresh postings, score every profile
+.venv/bin/python -m finder run --profile sam         # score one profile
+.venv/bin/python -m finder run --no-fetch            # re-score without downloading (after editing catalog.yaml)
+.venv/bin/python -m finder profiles                  # list profiles
+.venv/bin/python -m finder new-profile "Sam" ~/resume.pdf
+.venv/bin/python -m finder digest --profile sam      # top new matches + deadlines in the next 7 days
+```
+
+## Daily run
+
+```bash
+scripts/daily.sh on 09:00    # every day: refresh, write each profile's digest, show a Mac notification
+scripts/daily.sh off
+```
+
+## Project layout
+
+```
+catalog.yaml     fields, job types, seniority, countries, skills (shared definitions)
+settings.yaml    which sources to use, Claude model settings
+companies.yaml   company job boards to check
+finder/
+  profiles.py    create/load/save profiles, pre-fill from a resume
+  sources/       simplify.py, canada_list.py, ats.py (Greenhouse/Lever/Ashby), adzuna.py; __init__.plan() picks sources for the current profiles
+  filters/       job type, seniority, field, term, degree, location and work-style checks
+  scoring/       resume.py (PDF/Word/text), embeddings.py, score.py, llm.py (optional Claude pass)
+  storage/db.py  SQLite: shared postings, per-profile matches and statuses
+  ui/app.py      the web app
+  pipeline.py    fetch → dedupe → filter per profile → enrich → score → review
+data/            jobs.db and profiles/<id>/ (resume copy, profile.yaml, digest.md); not shared
+tests/           .venv/bin/python -m pytest tests
+```

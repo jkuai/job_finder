@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: keys go in .env, which is never committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Personal data: resumes, profiles, the job database, digests and logs
+data/
+
+# Editor / OS / local tooling
+.DS_Store
+.vscode/
+.idea/
+.claude/

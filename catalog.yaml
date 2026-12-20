@@ -1,0 +1,255 @@
+# Shared definitions used by every profile: job fields, job types, seniority, places, skills.
+# Patterns are Python regular expressions, matched case-insensitively against the job TITLE
+# (plus the source's category label where noted). Add a field by copying a block.
+
+fields:
+  software:
+    label: Software engineering
+    icon: "💻"
+    title: ['software', 'developer', '\bswe\b', '\bsde\b', 'full[- ]?stack', 'front[- ]?end', 'back[- ]?end', '\bweb\b', 'mobile', '\bios\b', 'android',
+            '\b(ux|ui) engineer', 'design technologist', 'devops', '\bsre\b', 'site reliability', '\bcloud\b', 'platform engineer', 'programmer', 'programming', 'application developer', 'test automation', '\bqa\b']
+    weak: ['engineer', 'engineering', 'technology', 'technical']      # only when no other field matches
+    exclude: [hardware]
+    categories: [Software, Software Engineering]
+    search: [software developer, software engineer, web developer]
+  data_ai:
+    label: AI, ML & data
+    icon: "🧠"
+    title: ['\bai\b', 'a\.i\.', 'artificial intelligence', 'machine learning', '\bml\b', 'deep learning', '\bnlp\b', 'natural language', 'computer vision', '\bllms?\b',
+            'genai', 'generative', 'data scien', 'data analy', 'analytics', 'data engineer', 'research scientist', 'applied scientist', 'business intelligence', '\bbi\b', '\bdata\b']
+    exclude: [hardware]
+    categories: [AI/ML/Data, 'Data Science, AI & Machine Learning']
+    search: [data analyst, machine learning, data science]
+  ux_design:
+    label: UX/UI & product design
+    icon: "🎨"
+    title: ['\bux\b', '\bui\b', 'user experience', 'user interface', 'product design', 'interaction design', 'design technologist', 'ux research', 'user research',
+            'content design', 'service design', 'visual design', 'web design', 'designer']
+    exclude: [hardware, 'graphic', 'interior', 'fashion', 'apparel']
+    search: [ux designer, ui designer, product designer]
+  graphic_design:
+    label: Graphic, brand & creative
+    icon: "🖌️"
+    title: ['\bgraphic', 'brand design', 'creative', 'illustrat', 'motion design', 'motion graphic', 'video edit', 'videograph', 'photograph', 'art director', 'visual design', 'multimedia']
+    exclude: [hardware]
+    search: [graphic designer, creative, video editor]
+  marketing:
+    label: Marketing & communications
+    icon: "📣"
+    title: ['marketing', '\bbrand\b', 'branding', 'growth', 'social media', 'content', 'communications', '\bcomms\b', 'public relations', '(?-i:\bPR\b)', '\bseo\b', '\bsem\b',
+            'digital media', 'campaign', 'community', 'influencer', 'copywrit', 'editorial', 'advertising', 'media planning', 'events?\b', 'lifecycle', 'crm', 'e-?commerce', 'merchandis']
+    exclude: ['content design', 'content engineer']
+    categories: []
+    search: [marketing, social media, communications, content marketing, digital marketing]
+  sales:
+    label: Sales & partnerships
+    icon: "🤝"
+    title: ['\bsales\b', 'business development', '\bbdr\b', '\bsdr\b', 'account (executive|manager|management)', 'partnerships?', 'customer success', 'client (success|services)', 'revenue']
+    search: [sales, business development, account manager]
+  product_management:
+    label: Product management
+    icon: "🧭"
+    title: ['product manag', 'product owner', '\bapm\b', 'product analyst', 'program manag', 'product operations', 'product intern', 'product co-?op']
+    exclude: ['product design', 'product engineer', 'product marketing']
+    categories: [Product, Product Management]
+    search: [product manager, product management]
+  finance:
+    label: Finance & accounting
+    icon: "💰"
+    title: ['financ', 'accounting', 'accountant', 'audit', '\btax\b', 'treasury', 'fp&a', 'investment', 'banking', 'equity research', 'wealth', 'credit', 'actuar', 'risk', 'payroll', 'bookkeep', 'controller']
+    search: [finance, accounting, financial analyst]
+  quant:
+    label: Quant & trading
+    icon: "📈"
+    title: ['quant', 'trading', 'trader', 'algorithmic']
+    categories: [Quant]
+    search: [quantitative analyst, trading]
+  business_ops:
+    label: Business, strategy & operations
+    icon: "🏢"
+    title: ['operations', 'strategy', 'business analy', 'consult', 'supply chain', 'logistics', 'procurement', 'project manag', 'project coordinat', 'administrat', 'business intern', 'office']
+    exclude: ['devops', 'mlops']
+    search: [business analyst, operations, project coordinator]
+  people_hr:
+    label: People, HR & recruiting
+    icon: "🧑‍🤝‍🧑"
+    title: ['human resources', '(?-i:\bHR\b)', 'people (ops|operations|partner|team)', 'recruit', 'talent', 'learning (and|&) development', 'total rewards']
+    search: [human resources, recruiting, talent acquisition]
+  hardware:
+    label: Hardware & electrical engineering
+    icon: "🔌"
+    title: ['asic', 'fpga', 'vlsi', '\brtl\b', '\bpcb\b', 'analog', 'mixed[- ]signal', 'silicon', '\bchip\b', 'circuit', 'physical design', '\bdft\b', 'verification',
+            'mechanical', 'electrical', 'electromechanical', 'electronics?', 'firmware', 'embedded', 'hardware', 'manufacturing', 'process engineer', '\brf\b', 'rfic', '\bic\b',
+            'digital design', 'logic design', 'design[- ]for[- ]test', 'serdes', 'signal integrity', 'layout', 'validation', 'photonic', 'optical', 'antenna',
+            'power systems', 'civil', 'chemical', 'structural', 'geotechnical', 'mining', 'industrial', 'nuclear engineer']
+    categories: [Hardware]
+    search: [electrical engineer, mechanical engineer, hardware engineer]
+  it_security:
+    label: IT & cybersecurity
+    icon: "🛡️"
+    title: ['(?-i:\bIT\b)', 'information technology', 'help ?desk', 'service desk', 'technical support', 'desktop support', 'system administrat', 'network', 'cyber', 'security analyst', 'information security', 'infosec']
+    search: [it support, cybersecurity, help desk]
+
+# A field listed under `exclude` as a bare field id (e.g. hardware) blocks the match when that field's
+# patterns also match the title, unless the title says "software".
+
+job_types:
+  internship:
+    label: Internship / co-op
+    title: ['\bintern\b', '\binterns\b', 'internship', '\bco-?op\b', '\bcoop\b', '\bstudent\b', 'placement', 'apprentice', 'stagiaire', '\bstage\b', 'work term', 'summer analyst', 'summer associate']
+    employment: ['intern', 'co-?op', 'student']
+    description: ['\b(this|our|the) (summer )?(internship|co-?op)\b', '\b\d{1,2}[- ]month (internship|co-?op|work term)\b', '\bco-?op (term|placement|student)\b']
+    uses_term: true
+  new_grad:
+    label: New grad / entry level
+    title: ['new grad', 'new graduate', 'graduate (program|programme|role)', 'university grad', 'recent grad', 'entry[- ]level', 'early career', 'junior', '\bjr\.?\b', 'associate', 'campus', 'rotational', '\b(i|1)\b$', 'analyst i\b', 'engineer i\b']
+    employment: []
+    description: ['new grad', 'recent graduates?', 'entry[- ]level', '0-2 years']
+  full_time:
+    label: Full-time (any level)
+    title: []
+    employment: ['full[- ]?time', 'permanent', 'regular']
+    default_when_unmarked: true          # a title that isn't an internship, part-time or contract counts as full-time
+  part_time:
+    label: Part-time
+    title: ['part[- ]time']
+    employment: ['part[- ]?time']
+  contract:
+    label: Contract / temporary
+    title: ['contract', 'temporary', '\btemp\b', 'freelance', 'fixed[- ]term', 'seasonal']
+    employment: ['contract', 'temporary', 'temp', 'freelance', 'fixed']
+
+seniority:
+  # A title matching `senior` is hidden unless the profile allows senior roles.
+  senior: ['\bsenior\b', '\bsr\.?\b', '\bstaff\b', '\bprincipal\b', '\blead\b', '\bmanager\b', '\bdirector\b', '\bhead of\b', '\bvp\b', 'vice president', '\bchief\b', '\biii\b', '\biv\b']
+
+degrees: [High school, Diploma, Bachelor's, Master's, PhD]
+
+# Countries and how to recognize them in a location string. Cities listed here are also offered as
+# "preferred cities" in the profile editor. Any country name not listed is still recognized by name.
+countries:
+  Canada:
+    adzuna: ca
+    aliases: ['canada', '\bCAN\b']
+    regions: ['\bBC\b', 'british columbia', '\bAB\b', 'alberta', '\bSK\b', 'saskatchewan', '\bMB\b', 'manitoba', '\bON\b', 'ontario', '\bQC\b', 'quebec', 'québec',
+              '\bNS\b', 'nova scotia', '\bNB\b', 'new brunswick', '\bNL\b', 'newfoundland', '\bPEI?\b', 'prince edward', '\bYT\b', 'yukon', '\bNT\b', '\bNU\b']
+    cities: [Vancouver, Burnaby, Richmond, Surrey, North Vancouver, Victoria, Kelowna, Calgary, Edmonton, Saskatoon, Regina, Winnipeg, Toronto, Mississauga, Markham,
+             Waterloo, Kitchener, Ottawa, Hamilton, London ON, Guelph, Oakville, Brampton, Vaughan, Montreal, Montréal, Laval, Quebec City, Gatineau, Halifax, Fredericton, Moncton, St. John's]
+  United States:
+    adzuna: us
+    aliases: ['united states', '\bUSA\b', '\bU\.S\.A?\.?', '\bUS\b']
+    regions: [',\s*(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b',
+              '\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b']
+    cities: [New York, NYC, San Francisco, SF, Bay Area, Seattle, Los Angeles, LA, Boston, Austin, Chicago, Denver, Atlanta, Miami, Palo Alto, Mountain View, Menlo Park,
+             Sunnyvale, San Jose, San Diego, Washington DC, Philadelphia, Pittsburgh, Portland, Salt Lake City, Dallas, Houston, Nashville, Minneapolis, Detroit, Raleigh]
+  United Kingdom:
+    adzuna: gb
+    aliases: ['united kingdom', '\bUK\b', '\bU\.K\.', 'england', 'scotland', 'wales', 'northern ireland', 'great britain']
+    regions: []
+    cities: [London, Manchester, Edinburgh, Cambridge, Oxford, Bristol, Glasgow, Birmingham, Leeds, Belfast]
+  Australia:
+    adzuna: au
+    aliases: ['australia', '\bAU\b', '\bNSW\b', '\bVIC\b', '\bQLD\b']
+    regions: []
+    cities: [Sydney, Melbourne, Brisbane, Perth, Adelaide, Canberra]
+  Germany:
+    adzuna: de
+    aliases: ['germany', 'deutschland']
+    regions: []
+    cities: [Berlin, Munich, München, Hamburg, Frankfurt, Cologne]
+  France:
+    adzuna: fr
+    aliases: ['france']
+    regions: []
+    cities: [Paris, Lyon]
+  India:
+    adzuna: in
+    aliases: ['india']
+    regions: []
+    cities: [Bangalore, Bengaluru, Hyderabad, Pune, Mumbai, Delhi, Gurgaon, Gurugram, Noida, Chennai]
+  Singapore:
+    adzuna: sg
+    aliases: ['singapore']
+    regions: []
+    cities: [Singapore]
+  Netherlands:
+    adzuna: nl
+    aliases: ['netherlands', 'holland']
+    regions: []
+    cities: [Amsterdam, Rotterdam, Utrecht]
+  Ireland:
+    adzuna: null
+    aliases: ['ireland']
+    regions: []
+    cities: [Dublin, Cork]
+
+# Skills recognized in resumes and postings. Each skill: aliases (whole words; 1-2 letter aliases only match in CAPITALS).
+# `fields` says which fields the skill hints at, for suggesting fields from a resume.
+skills:
+  # programming and data
+  Python: {aliases: [python], fields: [software, data_ai]}
+  Java: {aliases: [java], fields: [software]}
+  JavaScript: {aliases: [javascript, js, es6], fields: [software]}
+  TypeScript: {aliases: [typescript], fields: [software]}
+  C/C++: {aliases: [c++, cpp, c], fields: [software, hardware]}
+  C#: {aliases: [c#, .net], fields: [software]}
+  Go: {aliases: [golang], fields: [software]}
+  Rust: {aliases: [rust], fields: [software]}
+  Swift/iOS: {aliases: [swift, swiftui, ios development], fields: [software]}
+  Kotlin/Android: {aliases: [kotlin, android development], fields: [software]}
+  HTML/CSS: {aliases: [html, css, tailwind, sass], fields: [software, ux_design]}
+  React: {aliases: [react, react.js, reactjs, react native], fields: [software]}
+  Next.js: {aliases: [next.js, nextjs], fields: [software]}
+  Node.js: {aliases: [node.js, nodejs], fields: [software]}
+  Angular/Vue: {aliases: [angular, vue, vue.js], fields: [software]}
+  SQL: {aliases: [sql, mysql, postgres, postgresql, relational database], fields: [software, data_ai, finance]}
+  NoSQL/Firebase: {aliases: [firebase, firestore, mongodb, nosql, dynamodb], fields: [software]}
+  Cloud: {aliases: [aws, gcp, google cloud, azure], fields: [software]}
+  Docker/Kubernetes: {aliases: [docker, kubernetes, k8s], fields: [software]}
+  Git: {aliases: [git, github, gitlab], fields: [software]}
+  Testing: {aliases: [unit test, unit testing, jest, mocha, chai, pytest, selenium, cypress], fields: [software]}
+  R: {aliases: [r, rstudio], fields: [data_ai]}
+  pandas/NumPy: {aliases: [pandas, numpy, matplotlib, scipy, jupyter], fields: [data_ai]}
+  Machine learning: {aliases: [machine learning, scikit-learn, sklearn, classification, regression model, neural network, deep learning, pytorch, tensorflow, computer vision], fields: [data_ai]}
+  LLMs: {aliases: [llm, llms, large language model, prompt engineering, generative ai, genai, rag], fields: [data_ai, software]}
+  Data visualization: {aliases: [tableau, power bi, looker, data visualization, dashboards], fields: [data_ai, business_ops, marketing]}
+  Statistics: {aliases: [statistics, statistical analysis, a/b testing, spss, stata, hypothesis testing], fields: [data_ai, marketing]}
+  # design
+  Figma: {aliases: [figma], fields: [ux_design]}
+  Prototyping: {aliases: [prototyping, prototype, wireframe, wireframing, wireframes, mockups], fields: [ux_design]}
+  User research: {aliases: [user research, usability testing, usability, user interviews, personas, journey map], fields: [ux_design]}
+  Accessibility: {aliases: [accessibility, wcag, a11y], fields: [ux_design, software]}
+  Design systems: {aliases: [design system, design systems, interaction design], fields: [ux_design]}
+  Webflow/Framer: {aliases: [webflow, framer, wordpress, squarespace, wix], fields: [ux_design, marketing]}
+  Adobe Creative Suite: {aliases: [adobe creative suite, photoshop, illustrator, indesign, after effects, premiere pro, premiere, lightroom, adobe xd], fields: [graphic_design, marketing]}
+  Canva: {aliases: [canva], fields: [graphic_design, marketing]}
+  Video editing: {aliases: [video editing, final cut, davinci resolve, capcut], fields: [graphic_design, marketing]}
+  # marketing and communications
+  Social media: {aliases: [social media, instagram, tiktok, linkedin marketing, social media marketing, community management, influencer], fields: [marketing]}
+  Content writing: {aliases: [copywriting, content writing, content creation, blog, newsletters, editorial, storytelling], fields: [marketing]}
+  SEO/SEM: {aliases: [seo, sem, search engine optimization, google ads, keyword research], fields: [marketing]}
+  Marketing analytics: {aliases: [google analytics, ga4, marketing analytics, campaign analytics, meta ads, facebook ads, conversion rate], fields: [marketing]}
+  Email/CRM tools: {aliases: [hubspot, mailchimp, salesforce, klaviyo, crm, email marketing, marketo], fields: [marketing, sales]}
+  Brand & campaigns: {aliases: [brand strategy, branding, campaign, campaigns, marketing strategy, go-to-market, market research, public relations, press release], fields: [marketing]}
+  Event planning: {aliases: [event planning, events, event management], fields: [marketing, business_ops]}
+  # business, finance, sales, people
+  Excel: {aliases: [excel, spreadsheets, vlookup, pivot tables, google sheets], fields: [finance, business_ops, data_ai]}
+  Financial modeling: {aliases: [financial modeling, financial modelling, valuation, dcf, forecasting, budgeting], fields: [finance]}
+  Accounting: {aliases: [accounting, bookkeeping, quickbooks, gaap, ifrs, reconciliation, accounts payable, accounts receivable], fields: [finance]}
+  Bloomberg: {aliases: [bloomberg, capital iq, factset], fields: [finance, quant]}
+  Project management: {aliases: [project management, jira, asana, trello, agile, scrum, stakeholder management], fields: [business_ops, product_management, software]}
+  Product management: {aliases: [product roadmap, product requirements, prd, user stories, product strategy], fields: [product_management]}
+  Sales: {aliases: [sales, cold calling, lead generation, prospecting, negotiation, account management], fields: [sales]}
+  Customer service: {aliases: [customer service, customer support, client relations], fields: [sales, business_ops]}
+  Recruiting/HR: {aliases: [recruiting, recruitment, onboarding, hris, workday, talent acquisition], fields: [people_hr]}
+  Public speaking: {aliases: [public speaking, presentations, presenting], fields: [marketing, sales]}
+  Leadership: {aliases: [team lead, leadership, led a team, managed a team, mentoring], fields: []}
+  # hardware and IT
+  CAD: {aliases: [solidworks, autocad, cad, fusion 360, catia], fields: [hardware]}
+  MATLAB: {aliases: [matlab, simulink], fields: [hardware, data_ai]}
+  Embedded: {aliases: [arduino, raspberry pi, microcontroller, embedded systems, verilog, vhdl], fields: [hardware]}
+  Networking/IT: {aliases: [networking, tcp/ip, active directory, help desk, troubleshooting, linux], fields: [it_security, software]}
+  Security: {aliases: [cybersecurity, penetration testing, siem, vulnerability, security+], fields: [it_security]}
+
+# Phrases that mark a structured early-career program (small score bonus).
+program_keywords: [co-op program, internship program, intern program, cohort, mentorship, mentor, early talent, early careers, student program, graduate program, rotational program]

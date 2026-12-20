@@ -1,0 +1,133 @@
+# Companies whose public job boards are checked directly.
+# Add a company by finding its careers page URL:
+#   boards.greenhouse.io/<slug>  or job-boards.greenhouse.io/<slug>  -> greenhouse
+#   jobs.lever.co/<slug>                                             -> lever
+#   jobs.ashbyhq.com/<slug>                                          -> ashby
+# Every slug below was checked to have a live public board (Dec 2026).
+# Boards list every department (engineering, marketing, finance, design, ...), so they help every profile.
+# Optional `names:` sets how a slug is displayed (otherwise it is title-cased).
+
+names:
+  1password: 1Password
+  neofinancial: Neo Financial
+  koho: KOHO
+  scaleai: Scale AI
+  abcellera: AbCellera
+  sproutsocial: Sprout Social
+  hellofresh: HelloFresh
+  liquiddeath: Liquid Death
+  olipop: OLIPOP
+  thirdlove: ThirdLove
+  alltrails: AllTrails
+  classpass: ClassPass
+  nerdwallet: NerdWallet
+  sofi: SoFi
+  gitlab: GitLab
+  mongodb: MongoDB
+
+greenhouse:
+  # Vancouver / Canada
+  - hootsuite
+  - thinkific
+  - later
+  - unbounce
+  - abcellera
+  # Design, AI and developer tools
+  - figma
+  - anthropic
+  - databricks
+  - scaleai
+  - vercel
+  - webflow
+  - gitlab
+  - cloudflare
+  - datadog
+  - elastic
+  - mongodb
+  - okta
+  - twilio
+  - intercom
+  - tailscale
+  # Consumer and fintech with large intern programs
+  - stripe
+  - faire
+  - duolingo
+  - airbnb
+  - pinterest
+  - reddit
+  - discord
+  - coinbase
+  - robinhood
+  - dropbox
+  - asana
+  - samsara
+  - twitch
+  - roblox
+  - lyft
+  - instacart
+  - affirm
+  - brex
+  - squarespace
+  - mercury
+  # Consumer brands, marketing and creative (good for marketing, brand, social, finance roles)
+  - sproutsocial
+  - hellofresh
+  - glossier
+  - peloton
+  - klaviyo
+  - braze
+  - gusto
+  - chime
+  - sofi
+  - betterment
+  - calm
+  - nextdoor
+  - poshmark
+  - ritual
+  - seed
+  - liquiddeath
+  - olipop
+  - thirdlove
+  - mejuri
+  - questrade
+
+lever:
+  - wealthsimple
+  - fullscript
+  - wattpad
+  - spotify
+
+ashby:
+  # Vancouver / Canada
+  - trulioo
+  - visier
+  - klue
+  - procurify
+  - cohere
+  - koho
+  - neofinancial
+  - hopper
+  - 1password
+  # AI and product
+  - openai
+  - notion
+  - linear
+  - perplexity
+  - plaid
+  - miro
+  - benchling
+  - ramp
+  - niantic
+  - wealthsimple
+  # Consumer apps and brands
+  - buffer
+  - hinge
+  - bumble
+  - tinder
+  - iterable
+  - nerdwallet
+  - strava
+  - alltrails
+  - classpass
+  - mindbody
+  - lightspeed
