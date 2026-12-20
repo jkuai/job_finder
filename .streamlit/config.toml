@@ -17,7 +17,7 @@ violetColor = "#706993"
 baseRadius = "0.6rem"
 
 [theme.sidebar]
-backgroundColor = "#70a0af"           # Pacific Blue (Midnight Violet text: 5.3:1)
+backgroundColor = "#cddee3"           # light Pacific Blue (65% tint; Midnight Violet text: 11:1)
 secondaryBackgroundColor = "#ffffff"
 textColor = "#331e38"
 borderColor = "#706993"
