@@ -18,7 +18,7 @@ cd internship-finder
 1. Choose **➕ New profile** in the sidebar, enter a name and upload a resume (PDF, Word or text).
 2. The app pre-fills the profile from the resume: skills, likely fields, degree and graduation year,
    internship vs. full-time, and city. Check and adjust it on the **My profile** tab, then **Save**.
-3. Click **🔄 Refresh postings**. The first time takes 1-3 minutes.
+3. Click **🔄 Refresh postings**. The first time takes a few minutes. It runs in the background, so you can close the page.
 
 Setup on a new computer (needs Python 3.11+, e.g. `brew install python@3.12`):
 
@@ -150,6 +150,7 @@ Running it on your own computer is unchanged: no sign-in.
 
 **2. Create the Railway service** (Hobby plan, about $5/month, billed by usage)
 1. Sign up at <https://railway.com> with your GitHub account and choose the Hobby plan.
+   A refresh uses up to about 1 GB of memory, so allow the service at least 2 GB; with less it can restart partway.
 2. **New Project → Deploy from GitHub repo →** this repository. Railway finds the `Dockerfile` and builds it.
 3. On the service: **right-click → Attach volume**, mount path **`/data`** (resumes, profiles and the job database live here).
 4. **Settings → Networking → Generate Domain**. You get something like `job-finder-production.up.railway.app`.
@@ -190,6 +191,6 @@ finder/
   pipeline.py    fetch → dedupe → filter per profile → enrich → score → review
 data/            jobs.db and profiles/<id>/ (resume copy, profile.yaml, digest.md); not shared. Hosted: FINDER_DATA_DIR=/data
 Dockerfile, railway.json, scripts/start.sh, scripts/write_secrets.py   hosting
-finder/ui/auth.py, finder/scheduler.py   sign-in and scheduled refresh
+finder/ui/auth.py, finder/refresh.py, finder/scheduler.py   sign-in, background and scheduled refresh
 tests/           .venv/bin/python -m pytest tests
 ```

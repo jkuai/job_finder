@@ -164,8 +164,8 @@ def enrich(con: sqlite3.Connection, settings: dict, profs: list[dict], say: Prog
             )
             done += 1
         con.execute("UPDATE jobs SET enriched=1 WHERE id=?", (r["id"],))
+        con.commit()          # don't hold the database's write lock while waiting on the network
         pause(0.15)
-    con.commit()
     ids = [r["id"] for r in todo]
     if ids:
         for prof in profs:
@@ -262,8 +262,15 @@ class Scorer:
             )
         return vecs
 
-    def score_rows(self, rows: list[sqlite3.Row]) -> None:
-        vecs = {r["id"]: self.job_vecs(r) for r in rows}
+    def score_rows(self, rows: list[sqlite3.Row], say: Progress | None = None) -> None:
+        vecs = {}
+        for i, r in enumerate(rows, 1):
+            vecs[r["id"]] = self.job_vecs(r)
+            if i % 25 == 0:
+                self.con.commit()     # keep finished work if the server restarts, and let others write
+                if say:
+                    say(f"  read {i} of {len(rows)} postings")
+        self.con.commit()
         feedback = self._feedback({k: v.mean(axis=0) for k, v in vecs.items()})
         for r in rows:
             desc = r["description"] or ""
@@ -328,7 +335,7 @@ def score_profile(con: sqlite3.Connection, prof: dict, say: Progress) -> Scorer:
     rows = con.execute(MATCH_ROWS, (prof["id"],)).fetchall()
     say(f"Scoring {len(rows)} matches for {prof['name'] or prof['id']}…")
     scorer = Scorer(con, prof)
-    scorer.score_rows(rows)
+    scorer.score_rows(rows, say)
     return scorer
 
 # ---------------------------------------------------------------- Claude review

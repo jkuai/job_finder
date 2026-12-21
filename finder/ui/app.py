@@ -15,7 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from finder import profiles, scheduler  # noqa: E402
+from finder import profiles, refresh, scheduler  # noqa: E402
 from finder.config import env  # noqa: E402
 from finder.ui import auth  # noqa: E402
 from finder.catalog import catalog  # noqa: E402
@@ -59,16 +59,26 @@ def connection():
 con = connection()
 
 
-def run_pipeline(pid: str, fetch: bool, label: str) -> None:
-    from finder.pipeline import RUN_LOCK, run
-
-    if RUN_LOCK.locked():
-        st.info("A refresh is already running (yours or the scheduled one). Try again in a minute or two.")
+def show_refresh(pid: str, unscored: int) -> None:
+    """Progress of this profile's background refresh, or how the last one ended."""
+    task = refresh.get(pid)
+    if task and task.active:
+        if task.state == "waiting":
+            st.info("⏳ Your refresh is in line. Another one is running and yours starts right after it. You can leave this page.")
+        else:
+            st.info(f"🔄 Refreshing… {task.lines[-1].strip()}\n\nYou can keep using the page or close it; this carries on.")
         return
+    if st.session_state.get("watching") == pid:      # it finished while this page was open: show the new results
+        st.session_state.pop("watching")
+        st.rerun(scope="app")
+    if task and task.state == "failed":
+        st.error(f"The last refresh failed: {task.error}")
+    if unscored:
+        st.warning(f"{unscored} postings haven't been scored yet, because a refresh stopped partway.")
+        if st.button("Score them now", type="primary"):
+            refresh.start(pid, fetch=False)
+            st.rerun(scope="app")
 
-    with st.status(label, expanded=True) as box:
-        run(profile_ids=[pid], fetch=fetch, llm=fetch, say=box.write)
-        box.update(label="Done", state="complete")
 
 # ------------------------------------------------------------------ choose a profile
 ids = profiles.list_profiles(owner=USER)
@@ -123,7 +133,6 @@ def load() -> pd.DataFrame:
            WHERE m.profile_id = ? AND m.passed = 1 AND j.duplicate_of IS NULL AND j.active = 1""",
         con, params=(pid,),
     )
-    df["score"] = df["score"].fillna(0)
     return df
 
 
@@ -140,9 +149,15 @@ left.caption(
     f"{last_run[:16].replace('T', ' ') + ' UTC' if last_run else 'never'}"
 )
 with right:
-    if st.button("🔄 Refresh postings", use_container_width=True, help="Download new postings and re-score (1-3 minutes)"):
-        run_pipeline(pid, True, "Refreshing…")
+    if st.button("🔄 Refresh postings", use_container_width=True, help="Download new postings and re-score (a few minutes)"):
+        refresh.start(pid, fetch=True)
         st.rerun()
+
+task = refresh.get(pid)
+busy = bool(task and task.active)
+if busy:
+    st.session_state["watching"] = pid
+st.fragment(show_refresh, run_every=2 if busy else None)(pid, int(df["score"].isna().sum()))
 
 if st.session_state.pop("just_created", False):
     st.success("Profile created from your resume. Check the **My profile** tab, adjust anything, then click **Refresh postings**.")
@@ -180,7 +195,8 @@ view = view[view["loc_bucket"].fillna("Unknown").isin(f_buckets) | view["dream"]
 view = view[view["work_style"].fillna("Unknown").isin(f_styles) | view["dream"].notna()]
 if f_term != "Any":
     view = view[view["term_status"] == "confirmed"]
-view = view[view["score"] >= f_min]
+if f_min:
+    view = view[view["score"] >= f_min]
 if f_hide:
     view = view[~view["status"].fillna("").isin(f_hide)]
 if f_new and (started := db.get_meta(con, "last_fetch_started")):
@@ -291,9 +307,10 @@ with tab_matches:
     pages = max(1, -(-len(view) // PAGE))
     page = st.number_input("Page", 1, pages, 1) if pages > 1 else 1
     for _, r in view.iloc[(page - 1) * PAGE : page * PAGE].iterrows():
+        r = r.astype(object).where(r.notna(), None)      # pandas turns missing text into NaN, which counts as true
         with st.container(border=True):
             a, b = st.columns([1, 9])
-            a.metric("Fit", f"{r['score']:.0f}")
+            a.metric("Fit", "–" if pd.isna(r["score"]) else f"{r['score']:.0f}", help="Not scored yet" if pd.isna(r["score"]) else None)
             status = f"  ·  **[{r['status']}]**" if isinstance(r["status"], str) else ""
             b.markdown(f"### [{r['title']}]({r['url']})\n**{r['company']}**{status}")
             b.caption(badge_row(r))
@@ -460,7 +477,7 @@ with tab_profile:
         })
         prof["bonus"]["background_keywords"] = csv(background)
         profiles.save(prof)
-        run_pipeline(pid, False, "Saved. Re-scoring your matches…")
+        refresh.start(pid, fetch=False)
         st.rerun()
 
     st.divider()
@@ -510,12 +527,7 @@ with tab_profile:
         profiles.save(prof)
         if missing:
             st.session_state["dream_missing"] = missing
-        from finder.pipeline import fetch_dream, run
-
-        with st.status("Fetching your dream companies' boards and re-scoring…", expanded=True) as box:
-            fetch_dream(con, prof, say=box.write)
-            run(profile_ids=[pid], fetch=False, llm=False, say=box.write)
-            box.update(label="Done", state="complete")
+        refresh.start(pid, fetch=False, dream=True)
         st.rerun()
     if missing := st.session_state.pop("dream_missing", None):
         st.info(
@@ -541,7 +553,7 @@ with tab_profile:
         except Exception as e:
             st.error(str(e))
         else:
-            run_pipeline(pid, False, "Resume updated. Re-scoring…")
+            refresh.start(pid, fetch=False)
             st.rerun()
 
     st.divider()

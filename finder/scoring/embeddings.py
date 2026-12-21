@@ -17,8 +17,11 @@ class Embedder:
         self._model = None
         self._tfidf = None
         try:
+            import torch
             from sentence_transformers import SentenceTransformer
 
+            # A host's container sees all the machine's cores but may only use a few; too many threads crawl.
+            torch.set_num_threads(min(4, torch.get_num_threads()))
             self._model = SentenceTransformer(MODEL_NAME)
         except Exception as e:  # offline first run, etc.
             log.warning("sentence-transformers unavailable (%s); using TF-IDF instead", e)
