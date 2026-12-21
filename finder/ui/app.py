@@ -36,6 +36,11 @@ NEW = "➕ New profile"
 
 
 USER = auth.current_user()          # None when running locally without sign-in
+if USER:                            # always visible, even with the sidebar closed
+    who, out = st.columns([6, 1], vertical_alignment="center")
+    who.caption(f"Signed in as {USER}")
+    if out.button("Log out", key="logout", width="stretch"):
+        st.logout()
 
 
 @st.cache_resource
@@ -74,10 +79,6 @@ with st.sidebar:
     default = st.session_state.get("pid") if st.session_state.get("pid") in options else (ids[0] if ids else NEW)
     choice = st.selectbox("Whose search?", options, index=options.index(default), format_func=lambda p: names.get(p, p))
     st.session_state["pid"] = choice
-    if USER:
-        st.caption(f"Signed in as {USER}")
-        if st.button("Sign out"):
-            st.logout()
 
 # ------------------------------------------------------------------ new profile
 if choice == NEW:

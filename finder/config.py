@@ -34,3 +34,8 @@ def load_companies(path: Path = COMPANIES_PATH) -> dict:
 def env(name: str) -> str | None:
     value = os.environ.get(name, "").strip()
     return value or None
+
+
+def hosted() -> bool:
+    """True on a server (set by the Dockerfile, or Railway itself). Hosted sites must never run without sign-in."""
+    return bool(env("FINDER_HOSTED") or env("RAILWAY_ENVIRONMENT_ID") or env("RAILWAY_PUBLIC_DOMAIN"))

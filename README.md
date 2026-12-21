@@ -137,8 +137,9 @@ scripts/daily.sh off
 ## Hosting it for friends (Railway + Google sign-in)
 
 Hosted, the site asks people to sign in with Google, lets in only the emails you list, and shows each person
-only their own profiles. The sign-in code only turns on when the Google settings below are present, so
-running it on your own computer is unchanged.
+only their own profiles, with a **Log out** button at the top. If a sign-in setting is missing, the hosted site stays
+locked and says which one. Profiles made without sign-in have no owner, so nobody sees them on the hosted site.
+Running it on your own computer is unchanged: no sign-in.
 
 **1. Create the Google sign-in client** (free)
 1. Go to <https://console.cloud.google.com>, create a project (e.g. "Job finder").
