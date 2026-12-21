@@ -19,3 +19,6 @@ data/
 .vscode/
 .idea/
 .claude/
+
+# Sign-in secrets (written from env when hosting, or by hand for local testing)
+.streamlit/secrets.toml

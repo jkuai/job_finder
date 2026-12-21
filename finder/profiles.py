@@ -21,6 +21,7 @@ from finder.skills import detect_skills
 
 DEFAULTS: dict = {
     "name": "",
+    "owner": None,                      # signed-in email that owns this profile (hosted mode)
     "resume_file": None,
     "job_types": ["internship"],
     "allow_senior": False,
@@ -65,10 +66,18 @@ def profile_dir(pid: str) -> Path:
     return PROFILES_DIR / pid
 
 
-def list_profiles() -> list[str]:
+def list_profiles(owner: str | None = None) -> list[str]:
+    """All profile ids, or only those owned by `owner` (an email) when given."""
     if not PROFILES_DIR.exists():
         return []
-    return sorted(p.name for p in PROFILES_DIR.iterdir() if (p / "profile.yaml").exists())
+    ids = sorted(p.name for p in PROFILES_DIR.iterdir() if (p / "profile.yaml").exists())
+    if owner is None:
+        return ids
+    return [pid for pid in ids if str(load(pid).get("owner") or "").lower() == owner.lower()]
+
+
+def owned_by(pid: str, owner: str | None) -> bool:
+    return owner is None or str(load(pid).get("owner") or "").lower() == owner.lower()
 
 
 def load(pid: str) -> dict:
@@ -173,7 +182,7 @@ def suggest_from_resume(text: str, today: date | None = None) -> dict:
     return prof
 
 
-def create(name: str, filename: str, data: bytes) -> dict:
+def create(name: str, filename: str, data: bytes, owner: str | None = None) -> dict:
     """Make a new profile from an uploaded resume, pre-filled from its contents."""
     pid = base = slugify(name)
     n = 2
@@ -183,6 +192,6 @@ def create(name: str, filename: str, data: bytes) -> dict:
     fname = store_resume(pid, filename, data)
     text = resume_text(profile_dir(pid) / fname)
     prof = suggest_from_resume(text)
-    prof.update({"id": pid, "name": name, "resume_file": fname})
+    prof.update({"id": pid, "name": name, "resume_file": fname, "owner": owner.lower() if owner else None})
     save(prof)
     return prof

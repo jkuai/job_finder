@@ -8,13 +8,14 @@ import yaml
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+load_dotenv(ROOT / ".env")
+
+# Where resumes, profiles and the job database live. Hosted: point this at a permanent volume (e.g. /data).
+DATA_DIR = Path(os.environ.get("FINDER_DATA_DIR") or ROOT / "data")
 DB_PATH = DATA_DIR / "jobs.db"
 PROFILES_DIR = DATA_DIR / "profiles"
 SETTINGS_PATH = ROOT / "settings.yaml"
 COMPANIES_PATH = ROOT / "companies.yaml"
-
-load_dotenv(ROOT / ".env")
 
 
 def load_settings(path: Path = SETTINGS_PATH) -> dict:

@@ -15,7 +15,9 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from finder import profiles  # noqa: E402
+from finder import profiles, scheduler  # noqa: E402
+from finder.config import env  # noqa: E402
+from finder.ui import auth  # noqa: E402
 from finder.catalog import catalog  # noqa: E402
 from finder.storage import db  # noqa: E402
 
@@ -33,6 +35,17 @@ CAT = catalog()
 NEW = "➕ New profile"
 
 
+USER = auth.current_user()          # None when running locally without sign-in
+
+
+@st.cache_resource
+def background_refresh():
+    return scheduler.start(float(env("REFRESH_EVERY_HOURS") or 0))
+
+
+background_refresh()
+
+
 @st.cache_resource
 def connection():
     return db.connect()
@@ -42,14 +55,18 @@ con = connection()
 
 
 def run_pipeline(pid: str, fetch: bool, label: str) -> None:
-    from finder.pipeline import run
+    from finder.pipeline import RUN_LOCK, run
+
+    if RUN_LOCK.locked():
+        st.info("A refresh is already running (yours or the scheduled one). Try again in a minute or two.")
+        return
 
     with st.status(label, expanded=True) as box:
         run(profile_ids=[pid], fetch=fetch, llm=fetch, say=box.write)
         box.update(label="Done", state="complete")
 
 # ------------------------------------------------------------------ choose a profile
-ids = profiles.list_profiles()
+ids = profiles.list_profiles(owner=USER)
 names = {pid: (profiles.load(pid).get("name") or pid) for pid in ids}
 with st.sidebar:
     st.header("Profile")
@@ -57,13 +74,18 @@ with st.sidebar:
     default = st.session_state.get("pid") if st.session_state.get("pid") in options else (ids[0] if ids else NEW)
     choice = st.selectbox("Whose search?", options, index=options.index(default), format_func=lambda p: names.get(p, p))
     st.session_state["pid"] = choice
+    if USER:
+        st.caption(f"Signed in as {USER}")
+        if st.button("Sign out"):
+            st.logout()
 
 # ------------------------------------------------------------------ new profile
 if choice == NEW:
     st.title("🔎 Job finder")
     st.write(
         "Upload a resume and the app suggests what to look for: skills, fields, job type and location. "
-        "You can change all of it afterwards. Everything stays on this computer."
+        "You can change all of it afterwards. "
+        + ("Only you can see your profile and resume." if USER else "Everything stays on this computer.")
     )
     with st.form("new_profile"):
         name = st.text_input("Your name (or a nickname)")
@@ -74,7 +96,7 @@ if choice == NEW:
             st.error("Add a name and a resume.")
         else:
             try:
-                prof = profiles.create(name, upload.name, upload.getvalue())
+                prof = profiles.create(name, upload.name, upload.getvalue(), owner=USER)
             except Exception as e:
                 st.error(f"Couldn't read that resume: {e}")
             else:
@@ -84,6 +106,9 @@ if choice == NEW:
     st.stop()
 
 pid = choice
+if not profiles.owned_by(pid, USER):      # never show someone else's profile
+    st.session_state.pop("pid", None)
+    st.stop()
 prof = profiles.load(pid)
 
 # ------------------------------------------------------------------ data

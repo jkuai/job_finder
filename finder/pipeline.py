@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 from collections import defaultdict
 from typing import Callable
 
@@ -396,8 +397,17 @@ def add_manual(con: sqlite3.Connection, pid: str, url: str, company: str, title:
 
 # ---------------------------------------------------------------- the whole run
 
+# One refresh at a time per server process (the web app's button and its scheduled refresh share this).
+RUN_LOCK = threading.Lock()
+
+
 def run(profile_ids: list[str] | None = None, fetch: bool = True, llm: bool = True, say: Progress = print) -> dict:
     """Refresh postings (shared), then filter and score for each profile (all profiles by default)."""
+    with RUN_LOCK:
+        return _run(profile_ids, fetch, llm, say)
+
+
+def _run(profile_ids: list[str] | None, fetch: bool, llm: bool, say: Progress) -> dict:
     settings = load_settings()
     all_ids = profiles_mod.list_profiles()
     ids = [p for p in (profile_ids or all_ids) if p in all_ids]

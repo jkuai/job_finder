@@ -37,3 +37,45 @@ def test_adzuna_queries_follow_profile():
     p = profiles.suggest_from_resume(FIXTURE.read_text(), today=date(2026, 12, 19))
     qs = adzuna.queries_for(p)
     assert ("ca", "marketing intern") in qs and all(code == "ca" for code, _ in qs)
+
+
+def test_profiles_are_private_to_their_owner(tmp_path, monkeypatch):
+    monkeypatch.setattr(profiles, "PROFILES_DIR", tmp_path)
+    a = profiles.create("Ann", "r.txt", FIXTURE.read_bytes(), owner="Ann@Example.com")
+    b = profiles.create("Ben", "r.txt", FIXTURE.read_bytes(), owner="ben@example.com")
+    assert profiles.list_profiles(owner="ann@example.com") == [a["id"]]
+    assert profiles.list_profiles(owner="ben@example.com") == [b["id"]]
+    assert profiles.list_profiles(owner="eve@example.com") == []
+    assert profiles.owned_by(a["id"], "ann@example.com") and not profiles.owned_by(a["id"], "ben@example.com")
+    assert sorted(profiles.list_profiles()) == sorted([a["id"], b["id"]])      # local mode sees all
+
+
+def test_allowlist():
+    from finder.ui.auth import is_allowed
+
+    allow = {"friend@gmail.com", "@ubc.ca"}
+    assert is_allowed("Friend@Gmail.com", allow) and is_allowed("me@student.ubc.ca", allow) is False
+    assert is_allowed("me@ubc.ca", allow) and not is_allowed("stranger@gmail.com", allow) and not is_allowed(None, allow)
+
+
+def test_write_secrets(tmp_path, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("ws", Path(__file__).parents[1] / "scripts" / "write_secrets.py")
+    ws = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ws)
+    monkeypatch.setattr(ws, "OUT", tmp_path / "secrets.toml")
+    for k in ("GOOGLE_CLIENT_ID", "AUTH_REDIRECT_URI", "RAILWAY_PUBLIC_DOMAIN"):
+        monkeypatch.delenv(k, raising=False)
+    assert ws.main() == 0 and not ws.OUT.exists()                     # not configured -> no login, no file
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "id.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", 'se"cret')
+    monkeypatch.setenv("AUTH_COOKIE_SECRET", "x" * 64)
+    monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "jobs.up.railway.app")
+    assert ws.main() == 0
+    import tomllib
+
+    auth = tomllib.loads(ws.OUT.read_text())["auth"]
+    assert auth["redirect_uri"] == "https://jobs.up.railway.app/oauth2callback" and auth["client_secret"] == 'se"cret'
+    monkeypatch.setenv("AUTH_COOKIE_SECRET", "short")
+    assert ws.main() == 1                                               # weak secret -> refuse to start

@@ -31,9 +31,7 @@ cp .env.example .env                  # then fill in any keys you have
 The first run downloads a small local model (~90 MB) used for resume matching. After that, everything
 runs on the computer except downloading postings and the optional Claude summaries.
 
-**Privacy:** resumes and profiles are stored in `data/profiles/<name>/` on this computer. There's no login,
-so anyone who can open the app on this computer can see every profile. For a friend, the simplest option is
-to give them their own copy of the folder.
+**Privacy:** run locally, resumes and profiles stay in `data/profiles/<name>/` on this computer and there's no login, so anyone using this computer can open every profile. Hosted with sign-in (below), each person only sees their own profiles.
 
 ## What you can set per profile
 
@@ -136,6 +134,45 @@ scripts/daily.sh on 09:00    # every day: refresh, write each profile's digest, 
 scripts/daily.sh off
 ```
 
+## Hosting it for friends (Railway + Google sign-in)
+
+Hosted, the site asks people to sign in with Google, lets in only the emails you list, and shows each person
+only their own profiles. The sign-in code only turns on when the Google settings below are present, so
+running it on your own computer is unchanged.
+
+**1. Create the Google sign-in client** (free)
+1. Go to <https://console.cloud.google.com>, create a project (e.g. "Job finder").
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill in the app name and your email, and
+   while it's in *Testing* add your friends' Gmail addresses as **Test users**.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, type **Web application**.
+   Leave the redirect URI for now; you'll add it in step 3. Copy the **Client ID** and **Client secret**.
+
+**2. Create the Railway service** (Hobby plan, about $5/month, billed by usage)
+1. Sign up at <https://railway.com> with your GitHub account and choose the Hobby plan.
+2. **New Project → Deploy from GitHub repo →** this repository. Railway finds the `Dockerfile` and builds it.
+3. On the service: **right-click → Attach volume**, mount path **`/data`** (resumes, profiles and the job database live here).
+4. **Settings → Networking → Generate Domain**. You get something like `job-finder-production.up.railway.app`.
+5. **Variables**: add
+
+   | Variable | Value |
+   |---|---|
+   | `GOOGLE_CLIENT_ID` | from step 1 |
+   | `GOOGLE_CLIENT_SECRET` | from step 1 |
+   | `AUTH_COOKIE_SECRET` | output of `python3 -c "import secrets; print(secrets.token_hex(32))"` |
+   | `ALLOWED_EMAILS` | `you@gmail.com, friend1@gmail.com, friend2@gmail.com` (or `@school.ca` for a whole domain) |
+   | `REFRESH_EVERY_HOURS` | `12` (postings refresh by themselves) |
+   | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | optional |
+   | `ANTHROPIC_API_KEY` | optional; summaries are billed to you for everyone's matches |
+
+   The sign-in address is filled in from Railway's domain automatically. With a custom domain, also set
+   `AUTH_REDIRECT_URI=https://<your-domain>/oauth2callback`.
+
+**3. Connect the two:** in Google Cloud → Credentials → your OAuth client, add the **Authorized redirect URI**
+`https://<your-railway-domain>/oauth2callback` and save. Open the site, sign in, create your profile, click Refresh.
+
+To invite someone: add their email to `ALLOWED_EMAILS` (and as a Google test user while the consent screen is in Testing);
+Railway redeploys in about a minute. Every push to `main` redeploys the site too.
+
 ## Project layout
 
 ```
@@ -150,6 +187,8 @@ finder/
   storage/db.py  SQLite: shared postings, per-profile matches and statuses
   ui/app.py      the web app
   pipeline.py    fetch → dedupe → filter per profile → enrich → score → review
-data/            jobs.db and profiles/<id>/ (resume copy, profile.yaml, digest.md); not shared
+data/            jobs.db and profiles/<id>/ (resume copy, profile.yaml, digest.md); not shared. Hosted: FINDER_DATA_DIR=/data
+Dockerfile, railway.json, scripts/start.sh, scripts/write_secrets.py   hosting
+finder/ui/auth.py, finder/scheduler.py   sign-in and scheduled refresh
 tests/           .venv/bin/python -m pytest tests
 ```

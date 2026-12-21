@@ -21,3 +21,6 @@ backgroundColor = "#cddee3"           # light Pacific Blue (65% tint; Midnight V
 secondaryBackgroundColor = "#ffffff"
 textColor = "#331e38"
 borderColor = "#706993"
+
+[server]
+maxUploadSize = 10   # MB, for resumes
